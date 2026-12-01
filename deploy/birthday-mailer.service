@@ -7,5 +7,5 @@ After=network-online.target
 Type=oneshot
 # Adjust user and path to your homeserver setup:
 User=chris
-WorkingDirectory=/opt/birthday_wish_mailer
-ExecStart=/opt/birthday_wish_mailer/run.sh
+WorkingDirectory=/home/chrigi/birthday_wish_mailer
+ExecStart=/home/chrigi/birthday_wish_mailer/run.sh
