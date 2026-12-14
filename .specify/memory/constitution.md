@@ -1,6 +1,21 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 1.0.1 → 1.0.2 (PATCH: facts corrected after the homeserver
+migration and feature 003-spotify-search-links, via feature
+004-project-health-review. No principle changes.)
+Modified sections:
+  - Principle II: "Spotify API keys" dropped from the example credentials
+    (no Spotify secrets exist any more)
+  - Principle V: scheduler "(Fly.io)" → "(systemd timer on the homeserver)"
+  - Technology & Data Constraints: song links are Spotify search URLs built
+    locally (no API); Deployment is the Rocky Linux homeserver via `deploy/`
+  - Development Workflow: verification gate uses `./run.sh --test`
+Templates requiring updates: none (plan/spec/tasks templates and speckit
+skills reference this file generically)
+Follow-up TODOs: none
+
+Previous report (v1.0.1):
 Version change: 1.0.0 → 1.0.1 (PATCH: Technology & Data Constraints updated
 after feature 001-modernize-codebase — Python floor 3.12+, pandas/spotipy
 replaced by stdlib csv + direct Spotify Web API calls, dev-deps file added.
@@ -46,7 +61,7 @@ maintained-by-one-person tool sustainable.
 
 ### II. Secrets and Personal Data Stay Out of the Repo
 
-All credentials (SMTP login, Spotify API keys, sender/BCC addresses) MUST be read
+All credentials (SMTP login and password, sender/BCC addresses) MUST be read
 from `.secret.json` (or environment variables) and MUST never be committed.
 Recipient data (`birthdays.csv`, `TEST_birthdays.csv`) contains real names, birth
 dates, and email addresses of private individuals and MUST remain untracked, as
@@ -83,10 +98,10 @@ doesn't. External scrape targets and APIs break without notice.
 
 ### V. Observable Unattended Runs
 
-The app runs unattended on a schedule (Fly.io). Every run MUST emit output
-sufficient to reconstruct what happened from logs alone: which persons matched
-today's date, which enrichment lookups ran (and their outcomes), and each mail
-send with its recipient. Errors MUST be reported with enough context (URL, status
+The app runs unattended on a schedule (systemd timer on the homeserver). Every
+run MUST emit output sufficient to reconstruct what happened from logs alone:
+which persons matched today's date, which enrichment lookups ran (and their
+outcomes), and each mail send with its recipient. Errors MUST be reported with enough context (URL, status
 code, person being processed) to diagnose the failure without re-running locally.
 
 **Rationale**: When a scheduled run fails silently, someone's birthday gets
@@ -96,8 +111,8 @@ missed; the logs are the only witness.
 
 - **Language**: Python 3.12+ (verified against the newest stable release).
 - **Core stack**: stdlib `csv` for recipient data, requests + BeautifulSoup for
-  Billboard scraping, requests against the Spotify Web API for song links,
-  stdlib `smtplib`/`email.message` for delivery. Replacements require
+  Billboard scraping, Spotify search URLs built locally for song links (no
+  API call, no credentials), stdlib `smtplib`/`email.message` for delivery. Replacements require
   justification under Principle I.
 - **Dependencies**: runtime deps pinned in `requirements.txt` (each justified in
   README.md); dev-only tools pinned in `requirements-dev.txt`.
@@ -107,12 +122,12 @@ missed; the logs are the only witness.
 - **Email content**: German-language templates in `letter_templates/` using the
   placeholders `[NAME]`, `[TITLE]`, `[SENDER]`; images in `images/`. Generated
   HTML MUST be valid enough to render correctly in common mail clients.
-- **Deployment**: Fly.io (app `birthday-wish-mailer`, region `ams`), configured
-  via `fly.toml`.
+- **Deployment**: Rocky Linux homeserver; systemd service + timer in `deploy/`,
+  daily at 08:30 with catch-up after downtime (`Persistent=true`).
 
 ## Development Workflow
 
-- **Verification gate**: before deploying, run `python main.py --test` and confirm
+- **Verification gate**: before deploying, run `./run.sh --test` and confirm
   the test email renders correctly (Principle III).
 - **Style**: keep code flake8-clean at the default line length; use `# noqa` only
   for deliberate, isolated exceptions (e.g., long literal HTML strings).
@@ -135,4 +150,4 @@ or explicitly justified in the plan's Complexity Tracking table. Reviews of pull
 requests SHOULD verify compliance, with special weight on Principles II and III,
 whose violation is irreversible.
 
-**Version**: 1.0.1 | **Ratified**: 2026-07-14 | **Last Amended**: 2026-07-14
+**Version**: 1.0.2 | **Ratified**: 2026-07-14 | **Last Amended**: 2026-12-14

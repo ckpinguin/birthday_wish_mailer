@@ -1,5 +1,7 @@
 """Email composition: placeholders, postscript, valid HTML."""
 
+from pathlib import Path
+
 from bs4 import BeautifulSoup
 
 import content
@@ -106,3 +108,29 @@ def test_stripping_routing_block_restores_original_document():
     with_block = content.compose_html("Hallo", "", "cid-x", block)
     without_block = content.compose_html("Hallo", "", "cid-x")
     assert with_block.replace(block, "") == without_block
+
+
+# --- rotation candidates (specs/004 data-model.md: Rotation candidates) --
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_template_candidates_are_the_three_letters():
+    assert content.TEMPLATE_PATHS == tuple(
+        Path("letter_templates") / f"letter_{n}.txt" for n in (1, 2, 3))
+
+
+def test_image_candidates_are_the_three_small_pngs():
+    assert content.IMAGE_PATHS == tuple(
+        Path("images") / f"small_bday{n}.png" for n in (1, 2, 3))
+
+
+def test_every_candidate_exists_in_the_repo():
+    for path in content.TEMPLATE_PATHS + content.IMAGE_PATHS:
+        assert (REPO_ROOT / path).is_file(), path
+
+
+def test_choosers_only_return_candidates():
+    for _ in range(50):
+        assert content.choose_template_path() in content.TEMPLATE_PATHS
+        assert content.choose_image_path() in content.IMAGE_PATHS

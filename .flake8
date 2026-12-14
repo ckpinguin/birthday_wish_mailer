@@ -1,2 +1,2 @@
 [flake8]
-exclude = .venv,__pycache__,.git
+exclude = .venv,__pycache__,.git,.pytest_cache,.specify,.claude

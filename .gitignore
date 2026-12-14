@@ -1,15 +1,19 @@
+# OS / editor
 .DS_Store
+.idea/
+
+# Python environment and tool caches
 .venv
 __pycache__/
-.idea/
-build/
-*.spec
+.pytest_cache/
+
+# Secrets and personal data - never commit (Constitution II)
 .secret.json
+.env
 birthdays.csv
 TEST_birthdays.csv
-.credentials.json
-.env
+
+# Legacy secret caches from the retired Spotify integration - kept ignored
+# on purpose, so a leftover token file can't be committed by accident
 .cache
-*.toml
-Procfile
-.pytest_cache/
+.credentials.json

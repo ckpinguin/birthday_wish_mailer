@@ -71,10 +71,14 @@ logs land in journald.
 
 ```sh
 sudo cp deploy/birthday-mailer.service deploy/birthday-mailer.timer /etc/systemd/system/
-sudo nano /etc/systemd/system/birthday-mailer.service   # adjust User= and the two paths
+sudo nano /etc/systemd/system/birthday-mailer.service   # only needed on another host, see below
 sudo systemctl daemon-reload
 sudo systemctl enable --now birthday-mailer.timer
 ```
+
+The committed service runs the app from `/home/chrigi/birthday_wish_mailer`
+as user `chris` — the homeserver's actual setup. On another host, adjust
+`User=`, `WorkingDirectory=` and `ExecStart=` to match.
 
 Check that it's scheduled and see the logs of past runs:
 
@@ -83,7 +87,7 @@ systemctl list-timers birthday-mailer.timer
 journalctl -u birthday-mailer.service
 ```
 
-The timer fires daily at 08:00 (edit `OnCalendar=` in the timer to taste).
+The timer fires daily at 08:30 (edit `OnCalendar=` in the timer to taste).
 To trigger a real run immediately: `sudo systemctl start birthday-mailer.service`
 — but run `./run.sh --test` first after any change to templates or mail code.
 
@@ -92,5 +96,5 @@ To trigger a real run immediately: `sudo systemctl start birthday-mailer.service
 If you prefer plain cron, this line does the same minus the catch-up behavior:
 
 ```text
-0 8 * * * /home/<USER>/birthday_wish_mailer/run.sh >> /home/<USER>/birthday_wish_mailer/mailer.log 2>&1
+30 8 * * * /home/chrigi/birthday_wish_mailer/run.sh >> /home/chrigi/birthday_wish_mailer/mailer.log 2>&1
 ```

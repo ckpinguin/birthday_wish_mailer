@@ -6,20 +6,29 @@ from pathlib import Path
 
 from charts import ChartEntry
 
-TEMPLATE_COUNT = 3
-IMAGE_COUNT = 3
 TEMPLATE_DIR = Path("letter_templates")
 IMAGE_DIR = Path("images")
 
+# The rotation: each greeting picks one of these at random, all equally
+# likely. Adding a template or image means adding it here.
+TEMPLATE_PATHS = (
+    TEMPLATE_DIR / "letter_1.txt",
+    TEMPLATE_DIR / "letter_2.txt",
+    TEMPLATE_DIR / "letter_3.txt",
+)
+IMAGE_PATHS = (
+    IMAGE_DIR / "small_bday1.png",
+    IMAGE_DIR / "small_bday2.png",
+    IMAGE_DIR / "small_bday3.png",
+)
+
 
 def choose_template_path() -> Path:
-    number = random.randint(1, TEMPLATE_COUNT)
-    return TEMPLATE_DIR / f"letter_{number}.txt"
+    return random.choice(TEMPLATE_PATHS)
 
 
 def choose_image_path() -> Path:
-    number = random.randint(1, IMAGE_COUNT)
-    return IMAGE_DIR / f"small_bday{number}.png"
+    return random.choice(IMAGE_PATHS)
 
 
 def fill_placeholders(text: str, firstname: str, gender: str,
