@@ -105,7 +105,7 @@ bundled images are used and the fallback is logged.
   - the fetch → review in Finder → approve workflow, and `exclude`
   - why the image files aren't committed (licence)
   - `sync` on the server, or the `rsync` alternative (quickstart.md step 5)
-- [ ] T016 [US1] **Owner, manual**: add `PIXABAY_API_KEY` to `.secret.json` on the Mac. Run quickstart.md step 2 until the pool holds at least 30 approved images (SC-001). Then move one pool file away and run `curate_images.py sync` to confirm that the live `id` lookup works (research R1, "To check"). Commit `images/catalog.json`.
+- [X] T016 [US1] **Owner, manual**: add `PIXABAY_API_KEY` to `.secret.json` on the Mac. Run quickstart.md step 2 until the pool holds at least 30 approved images (SC-001). Then move one pool file away and run `curate_images.py sync` to confirm that the live `id` lookup works (research R1, "To check"). Commit `images/catalog.json`.
 
 **Checkpoint**: Greetings show approved Pixabay images, and the fallback works. This MVP can be merged on its own.
 
