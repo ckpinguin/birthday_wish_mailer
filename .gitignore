@@ -12,8 +12,14 @@ __pycache__/
 .env
 birthdays.csv
 TEST_birthdays.csv
+.greeting_history*.json
 
 # Legacy secret caches from the retired Spotify integration - kept ignored
 # on purpose, so a leftover token file can't be committed by accident
 .cache
 .credentials.json
+
+# Pixabay images: licence forbids standalone redistribution, so the files stay
+# out of git; images/catalog.json records the review decisions (specs/005)
+images/pool/
+images/candidates/

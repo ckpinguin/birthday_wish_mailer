@@ -49,3 +49,14 @@ def test_stale_spotify_keys_are_ignored(tmp_path):
     config = load_config(write_config(tmp_path, data))
     assert not hasattr(config, "spotify_client_id")
     assert not hasattr(config, "spotify_client_secret")
+
+
+def test_pixabay_key_present(tmp_path):
+    data = VALID_DATA | {"PIXABAY_API_KEY": "abc123"}
+    config = load_config(write_config(tmp_path, data))
+    assert config.pixabay_api_key == "abc123"
+
+
+def test_pixabay_key_is_optional(tmp_path):
+    config = load_config(write_config(tmp_path, VALID_DATA))
+    assert config.pixabay_api_key is None

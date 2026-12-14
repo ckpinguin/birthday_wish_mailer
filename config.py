@@ -31,6 +31,7 @@ class AppConfig:
     bcc_addr: str | None = None
     test_recipient: str | None = None
     owner_recipient: str | None = None
+    pixabay_api_key: str | None = None  # image curation tool only
 
 
 def load_config(path: str | Path = CONFIG_FILE) -> AppConfig:
@@ -64,4 +65,5 @@ def load_config(path: str | Path = CONFIG_FILE) -> AppConfig:
         bcc_addr=data.get("BCC_ADDR"),
         test_recipient=data.get("TEST_RECIPIENT"),
         owner_recipient=data.get("OWNER_RECIPIENT"),
+        pixabay_api_key=data.get("PIXABAY_API_KEY"),
     )

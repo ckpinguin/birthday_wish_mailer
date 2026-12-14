@@ -11,10 +11,13 @@ import sys
 
 import charts
 import content
+import funfacts
 import mailer
 import recipients
+import variety
 from config import AppConfig, ConfigError, load_config
 from spotify_links import search_url
+from variety import Choice, GreetingHistory, Recent, pick
 
 BIRTHDAY_FILE = "birthdays.csv"
 BIRTHDAY_TEST_FILE = "TEST_birthdays.csv"
@@ -46,8 +49,7 @@ def gather_chart_entries(
         log.info("charts for %s: ok (%d entries)",
                  birth_date.isoformat(), len(entries))
     except (charts.ChartsError, ValueError) as exc:
-        log.warning("charts lookup failed: %s - sending without extras",
-                    exc)
+        log.warning("charts lookup failed: %s", exc)
         return []
     for entry in entries:
         entry.spotify_url = search_url(entry.title, entry.artist)
@@ -55,21 +57,56 @@ def gather_chart_entries(
 
 
 def send_to_person(person: recipients.Recipient, config: AppConfig,
-                   to_addr: str) -> None:
-    entries = gather_chart_entries(person)
-    template_text = content.choose_template_path().read_text(
-        encoding="utf-8")
+                   to_addr: str, recent: Recent) -> Choice:
+    """Compose and send one greeting; returns what it used."""
+    today = dt.date.today()
+    extra, postscript = build_extra(person, today, recent.extras)
+    template_path = content.choose_text(person, today, recent.texts)
+    template_text = template_path.read_text(encoding="utf-8")
     greeting = content.fill_placeholders(
-        template_text, person.firstname, person.gender, config.sender)
-    birthday = f"{person.day}.{person.month}.{person.year}"
-    postscript = content.render_postscript(birthday, entries)
+        template_text, person.firstname, person.gender, config.sender,
+        age=content.age_turning(person, today))
     routing_block = content.render_routing_block(person.firstname,
                                                  person.email)
     subject = content.review_subject(person.firstname, person.email)
     html_body = content.compose_html(greeting, postscript,
                                      mailer.IMAGE_CID, routing_block)
-    mailer.send_greeting(config, to_addr, subject, html_body,
-                         content.choose_image_path())
+    image = content.choose_image(recent.images)
+    if image.page_url:
+        log.info("image %s from %s", image.identity, image.page_url)
+    mailer.send_greeting(config, to_addr, subject, html_body, image.path)
+    return Choice(image=image.identity, text=template_path.name,
+                  extra=extra)
+
+
+def build_extra(person: recipients.Recipient, today: dt.date,
+                recent_extras: list[str]) -> tuple[str | None, str]:
+    """The P.S.: chart songs (born 1958+) or a fun fact, varying per year.
+    Returns the kind used and its HTML; (None, "") without a usable
+    birth date."""
+    born = funfacts.birth_date(person, today)
+    if born is None:
+        return None, ""
+    kinds = list(funfacts.FACT_KINDS)
+    if person.year >= FIRST_CHART_YEAR:
+        kinds.append("charts")
+    kind = pick(kinds, recent_extras)
+    if kind == "charts":
+        entries = gather_chart_entries(person)
+        if entries:
+            birthday = f"{person.day}.{person.month}.{person.year}"
+            return kind, content.render_postscript(birthday, entries)
+        kind = pick(list(funfacts.FACT_KINDS), recent_extras)
+        log.info("charts unavailable - using %s instead", kind)
+    return kind, content.render_fact_postscript(kind, born, today)
+
+
+def log_image_pool() -> None:
+    options, used_fallback = content.image_candidates()
+    if used_fallback:
+        log.warning("image pool empty - using bundled images")
+    else:
+        log.info("image pool: %d approved image(s) available", len(options))
 
 
 def run(test_mode: bool) -> int:
@@ -99,6 +136,10 @@ def run(test_mode: bool) -> int:
         return 0
     log.info("matched %d recipient(s): %s", len(due),
              ", ".join(person.firstname for person in due))
+    log_image_pool()
+    # test runs keep their own history, never the real one (FR-009)
+    history = GreetingHistory.load(
+        variety.HISTORY_TEST_FILE if test_mode else variety.HISTORY_FILE)
 
     failures = 0
     for person in due:
@@ -106,14 +147,31 @@ def run(test_mode: bool) -> int:
         # forwards every greeting manually (specs/002)
         to_addr = test_recipient if test_mode else config.owner_recipient
         try:
-            send_to_person(person, config, to_addr)
+            choice = send_to_person(person, config, to_addr,
+                                    history.recent(person.email))
             log.info("sent mail for %s (intended: %s) to %s",
                      person.firstname, person.email, to_addr)
         except Exception as exc:
             log.error("send for %s (intended: %s) failed: %s",
                       person.firstname, person.email, exc)
             failures += 1
+            continue
+        log.info("greeting for %s: text=%s image=%s extra=%s",
+                 person.firstname, choice.text, choice.image,
+                 choice.extra or "none")
+        remember(history, person, choice)
     return 2 if failures else 0
+
+
+def remember(history: GreetingHistory, person: recipients.Recipient,
+             choice: Choice) -> None:
+    """Best effort: the mail is already sent, a history problem must not
+    turn the run into a failure (Principle IV)."""
+    history.record(person.email, choice, dt.date.today())
+    try:
+        history.save()
+    except OSError as exc:
+        log.warning("could not save greeting history: %s", exc)
 
 
 def main(argv: list[str] | None = None) -> int:

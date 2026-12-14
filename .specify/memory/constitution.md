@@ -1,6 +1,20 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 1.0.2 → 1.0.3 (PATCH: facts added after feature
+005-greeting-variety. No principle changes.)
+Modified sections:
+  - Technology & Data Constraints, core stack: Pixabay API added, used only
+    by the owner-run image curation tool (optional `PIXABAY_API_KEY`); the
+    daily send path stays offline for images
+  - Technology & Data Constraints, email content: texts are discovered from
+    `letter_templates/` (regular + milestone with `[AGE]`); images come from
+    the owner-approved pool with bundled fallback; pool files and the
+    per-recipient greeting history stay untracked
+Templates requiring updates: none
+Follow-up TODOs: none
+
+Previous report (v1.0.2):
 Version change: 1.0.1 → 1.0.2 (PATCH: facts corrected after the homeserver
 migration and feature 003-spotify-search-links, via feature
 004-project-health-review. No principle changes.)
@@ -112,16 +126,23 @@ missed; the logs are the only witness.
 - **Language**: Python 3.12+ (verified against the newest stable release).
 - **Core stack**: stdlib `csv` for recipient data, requests + BeautifulSoup for
   Billboard scraping, Spotify search URLs built locally for song links (no
-  API call, no credentials), stdlib `smtplib`/`email.message` for delivery. Replacements require
-  justification under Principle I.
+  API call, no credentials), stdlib `smtplib`/`email.message` for delivery.
+  The Pixabay API is used only by the owner-run image curation tool
+  (`curate_images.py`, optional `PIXABAY_API_KEY`); sending never contacts
+  it. Replacements require justification under Principle I.
 - **Dependencies**: runtime deps pinned in `requirements.txt` (each justified in
   README.md); dev-only tools pinned in `requirements-dev.txt`.
 - **Data files**: recipient data is CSV with the columns `firstname`, `gender`,
   `email`, `year`, `month`, `day`, `active`; the `active` flag and missing-field
   filtering MUST be respected by any new data consumer.
-- **Email content**: German-language templates in `letter_templates/` using the
-  placeholders `[NAME]`, `[TITLE]`, `[SENDER]`; images in `images/`. Generated
-  HTML MUST be valid enough to render correctly in common mail clients.
+- **Email content**: German-language templates in `letter_templates/`
+  (`letter_*.txt` regular, `milestone_*.txt` for round birthdays) using the
+  placeholders `[NAME]`, `[TITLE]`, `[SENDER]` and, for milestones, `[AGE]`.
+  Images come from the owner-approved pool recorded in `images/catalog.json`,
+  with the bundled `images/small_bday1–3.png` as fallback. Pool image files
+  (licence) and the per-recipient greeting history (personal data) MUST
+  remain untracked. Generated HTML MUST be valid enough to render correctly
+  in common mail clients.
 - **Deployment**: Rocky Linux homeserver; systemd service + timer in `deploy/`,
   daily at 08:30 with catch-up after downtime (`Persistent=true`).
 
@@ -150,4 +171,4 @@ or explicitly justified in the plan's Complexity Tracking table. Reviews of pull
 requests SHOULD verify compliance, with special weight on Principles II and III,
 whose violation is irreversible.
 
-**Version**: 1.0.2 | **Ratified**: 2026-07-14 | **Last Amended**: 2026-12-14
+**Version**: 1.0.3 | **Ratified**: 2026-07-14 | **Last Amended**: 2026-12-14

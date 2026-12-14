@@ -13,6 +13,8 @@ Since I'm so bad at remembering b'days and my proton calendar does not yet suppo
     `BCC_ADDR`, `TEST_RECIPIENT` (test mails go there; falls back to
     `BCC_ADDR`). No Spotify credentials or developer account are needed —
     song links point to Spotify search results, built without any API call.
+    Optional `PIXABAY_API_KEY` is only used by the image curation tool (see
+    "Image pool").
   - `birthdays.csv` and `TEST_birthdays.csv` with the columns
     `firstname,gender,email,year,month,day,active`
 
@@ -62,6 +64,58 @@ personal touch first:
 A real run without `OWNER_RECIPIENT` in `.secret.json` stops with an error
 before sending anything (exit code 1). Test runs (`--test`) still deliver to
 `TEST_RECIPIENT`, using the same review layout.
+
+## Image pool
+
+Greetings pick their picture from a pool of birthday images that you approve
+once, image by image. The candidates come from [Pixabay](https://pixabay.com)
+(all-ages filter on, licence needs no credit line). Sending never contacts
+Pixabay; if the pool is empty, the three bundled images are used.
+
+One-time setup: create a free Pixabay account, open
+<https://pixabay.com/api/docs/> while logged in, copy the key shown in the
+`key` row of "Search Images", and add it to `.secret.json` as
+`"PIXABAY_API_KEY": "<key>"`. Only the curation tool below needs it.
+
+Top up the pool (e.g. once a year), on the Mac:
+
+```sh
+.venv/bin/python curate_images.py fetch      # downloads candidates
+open images/candidates/review.html           # sources and licences
+open images/candidates                       # delete the ones you don't want
+.venv/bin/python curate_images.py approve    # the rest joins the pool
+git add images/catalog.json && git commit -m "image pool update"
+```
+
+Rejected images are never offered again. To retire an approved image later:
+`.venv/bin/python curate_images.py exclude <id>` (the id is in the log line of
+the greeting that used it).
+
+The image files themselves are **not committed** — Pixabay's licence forbids
+redistributing them on their own. `images/catalog.json` (committed) records
+every decision, so on the server (or a fresh clone) one command restores the
+pool after `git pull`, provided the key is in the server's `.secret.json`:
+
+```sh
+.venv/bin/python curate_images.py sync
+```
+
+Without the key on the server, copy the folder instead:
+`rsync -a images/pool/ <server>:/home/chrigi/birthday_wish_mailer/images/pool/`
+
+## Texts, extras and variety
+
+- **Texts**: every `letter_templates/letter_*.txt` is a regular greeting;
+  drop in a new file to add one. On round birthdays (18, 30, 40, … 100) a
+  `letter_templates/milestone_*.txt` text is used instead; these may use
+  `[AGE]` besides `[TITLE]`, `[NAME]` and `[SENDER]`.
+- **P.S.**: either the top-3 US chart songs on the birth date (born 1958 or
+  later) or a fun fact ("Heute bist du 12'345 Tage alt", weekday of birth,
+  next 1000-day mark). If the chart lookup fails, a fun fact is used.
+- **No repeats**: `.greeting_history.json` remembers the image, text and P.S.
+  kind of each person's last 3 greetings, so nobody gets the same again.
+  Test runs use `.greeting_history.test.json` instead. Both files contain
+  addresses and stay out of git; delete one to start fresh.
 
 ## Daily run on the homeserver (systemd timer)
 

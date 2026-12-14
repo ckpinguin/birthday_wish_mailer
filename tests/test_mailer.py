@@ -76,3 +76,12 @@ def test_non_image_file_is_rejected(tmp_path):
     text_file.write_text("not an image")
     with pytest.raises(ValueError):
         build(image_path=text_file)
+
+
+# --- mail size (specs/005 SC-007, FR-006) ---------------------------------
+
+def test_largest_allowed_image_keeps_mail_under_one_megabyte(tmp_path):
+    image = tmp_path / "big.jpg"
+    image.write_bytes(b"\xff\xd8\xff" + b"x" * (500 * 1024 - 3))
+    message = build(image_path=image)
+    assert len(bytes(message)) < 1024 * 1024

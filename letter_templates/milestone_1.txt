@@ -1,0 +1,9 @@
+[TITLE] [NAME],
+
+herzlichen Glückwunsch zum [AGE]. Geburtstag!
+
+Ein ganz besonderer Tag, der gebührend gefeiert werden will. Auf dich und auf alles, was noch kommt!
+
+Alles Liebe
+
+[SENDER]
